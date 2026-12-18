@@ -1,0 +1,100 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  TEACHER
+  STUDENT
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role
+  createdAt DateTime @default(now())
+  student   Student?
+  teacher   Teacher?
+}
+
+model Student {
+  id         Int          @id @default(autoincrement())
+  userId     Int          @unique
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rollNo     String       @unique
+  className  String
+  phone      String?
+  attendance Attendance[]
+  marks      Mark[]
+  fees       Fee[]
+}
+
+model Teacher {
+  id         Int      @id @default(autoincrement())
+  userId     Int      @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department String?
+  courses    Course[]
+}
+
+model Course {
+  id         Int          @id @default(autoincrement())
+  name       String
+  code       String       @unique
+  className  String
+  teacherId  Int?
+  teacher    Teacher?     @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  attendance Attendance[]
+  exams      Exam[]
+}
+
+model Attendance {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  courseId  Int
+  date      DateTime
+  present   Boolean
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId, date])
+}
+
+model Exam {
+  id       Int      @id @default(autoincrement())
+  title    String
+  courseId Int
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  date     DateTime
+  maxMarks Int      @default(100)
+  marks    Mark[]
+}
+
+model Mark {
+  id        Int     @id @default(autoincrement())
+  examId    Int
+  studentId Int
+  score     Float
+  exam      Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([examId, studentId])
+}
+
+model Fee {
+  id        Int       @id @default(autoincrement())
+  studentId Int
+  student   Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  title     String
+  amount    Float
+  dueDate   DateTime
+  paid      Boolean   @default(false)
+  paidAt    DateTime?
+}
